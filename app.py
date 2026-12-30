@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from urllib.request import urlopen
 
 from docx import Document
+from filelock import FileLock
 from flask import Flask, abort, redirect, render_template, request
 from pypdf import PdfReader
 
@@ -23,7 +24,7 @@ STAGES = ("Saved", "Applied", "Interview", "Offer", "Closed")
 def load():
     if DATA.exists():
         return json.loads(DATA.read_text(encoding="utf8"))
-    return dict(resume="", targets="", location="", jobs={})
+    return {"resume": "", "targets": "", "location": "", "jobs": {}}
 
 
 def save(data):
@@ -36,8 +37,22 @@ def save(data):
 
 @app.before_request
 def protect():
+    if request.method == "POST":
+        DATA.parent.mkdir(mode=0o700, exist_ok=True)
+        from flask import g
+
+        g.lock = FileLock(str(DATA) + ".lock")
+        g.lock.acquire()
     if request.method == "POST" and request.form.get("token") != TOKEN:
         abort(403, "Reload the page and try again.")
+
+
+@app.teardown_request
+def unlock(error):
+    from flask import g
+
+    if hasattr(g, "lock"):
+        g.lock.release()
 
 
 @app.after_request
@@ -66,7 +81,7 @@ def extract(upload):
             text = upload.read().decode("utf-8-sig")
         else:
             text = ""
-    except Exception:
+    except Exception:  # noqa: BLE001 - file parsers raise varied errors on malformed uploads
         abort(400, "Could not read the file. Paste your résumé as text instead.")
     if not text.strip():
         abort(400, "No readable text. Paste your résumé instead.")
@@ -74,9 +89,36 @@ def extract(upload):
 
 
 def terms(text):
-    return set(re.findall(r"[\w][\w+#-]*", text.casefold())) - set(
-        "and the for with from this that will you your our are have work years experience to of in a an or on at as is be we".split()
-    )
+    return set(re.findall(r"[\w][\w+#-]*", text.casefold())) - {
+        "and",
+        "the",
+        "for",
+        "with",
+        "from",
+        "this",
+        "that",
+        "will",
+        "you",
+        "your",
+        "our",
+        "are",
+        "have",
+        "work",
+        "years",
+        "experience",
+        "to",
+        "of",
+        "in",
+        "a",
+        "an",
+        "or",
+        "on",
+        "at",
+        "as",
+        "is",
+        "be",
+        "we",
+    }
 
 
 def tailor(resume, job):
@@ -108,9 +150,7 @@ def matches(options, text):
     )
 
 
-@app.get("/")
-def home():
-    data = load()
+def ranked(data):
     jobs = []
     for key, job in data["jobs"].items():
         common = terms(data["resume"]) & terms(job["title"] + " " + job["description"])
@@ -131,6 +171,13 @@ def home():
             -len(j["common"]),
         )
     )
+    return jobs
+
+
+@app.get("/")
+def home():
+    data = load()
+    jobs = ranked(data)
     return render_template(
         "index.html", data=data, jobs=jobs, stages=STAGES, token=TOKEN
     )
@@ -204,15 +251,15 @@ def discover():
             continue
         if data["location"] and not matches(data["location"], location):
             continue
-        data["jobs"][secrets.token_hex(8)] = dict(
-            company=board,
-            title=role["title"],
-            location=location,
-            url=link,
-            description="",
-            notes="",
-            stage="Saved",
-        )
+        data["jobs"][secrets.token_hex(8)] = {
+            "company": board,
+            "title": role["title"],
+            "location": location,
+            "url": link,
+            "description": "",
+            "notes": "",
+            "stage": "Saved",
+        }
         seen.add(link)
         count += 1
         if count == 50:

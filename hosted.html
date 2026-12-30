@@ -1,0 +1,72 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Search Desk</title>
+<style>/*THEME*/@media print {main{display:none}}</style>
+<header>Search Desk<form method="post" action="/logout"><button>Sign out</button></form></header>
+<main><h1>Applications</h1><p id="stamp">Loading…</p>
+<label>Filter by stage<select id="filter"><option value="">All stages</option></select></label>
+<div id="list"></div></main><div hidden id="printout" class="paper"></div>
+<script>
+const stamp=document.querySelector('#stamp'), filter=document.querySelector('#filter'), list=document.querySelector('#list')
+function add(parent,tag,text){
+ const el=document.createElement(tag)
+ el.textContent=text
+ parent.append(el)
+ return el
+}
+async function start(){
+ const res=await fetch('/data')
+ if(!res.ok)throw Error()
+ const data=await res.json()
+ stamp.textContent='Published '+new Date(data.updated).toLocaleString()+' · '+data.jobs.length+' jobs · '+data.search
+ for(const stage of data.stages)add(filter,'option',stage)
+ for(const j of data.jobs){
+  const card=add(list,'article','')
+  add(card,'h3',j.title)
+  add(card,'p',[j.company,j.location,j.date,j.pay].filter(Boolean).join(' · '))
+  add(card,'p',j.matches+' shared terms')
+  if(j.url&&/^https?:\/\//i.test(j.url)){
+   const link=add(card,'a','View posting ↗')
+   link.href=j.url;link.target='_blank';link.rel='noopener noreferrer'
+  }
+  if(j.draft){
+   const preview=add(card,'details','')
+   add(preview,'summary','Review résumé')
+   const draft=add(preview,'div',j.draft)
+   draft.className='paper'
+   draft.contentEditable='plaintext-only'
+   add(preview,'button','Print or save PDF').onclick=()=>{
+    const page=document.querySelector('#printout')
+    page.textContent=draft.innerText
+    page.hidden=false
+    window.print()
+    page.hidden=true
+   }
+  }
+  const details=add(card,'details','')
+  add(details,'summary','Job description')
+  add(details,'p',j.description).className='notes'
+  const stage=add(add(card,'label','Stage'),'select','')
+  for(const value of data.stages)add(stage,'option',value)
+  stage.value=j.stage
+  const notes=add(add(card,'label','Shared notes'),'textarea','')
+  notes.maxLength=5000;notes.value=j.notes
+  const save=add(card,'button','Save changes')
+  const status=add(card,'span','')
+  save.onclick=async()=>{
+   save.disabled=true
+   try{
+    const r=await fetch('/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:j.key,stage:stage.value,notes:notes.value})})
+    if(!r.ok)throw Error()
+    status.textContent=' Saved'
+    j.stage=stage.value
+   }catch{status.textContent=' Save failed. Check sign-in and retry.'}
+   finally{save.disabled=false}
+  }
+  card.showStage=()=>card.hidden=!!filter.value&&filter.value!==j.stage
+ }
+ filter.onchange=()=>Array.from(list.children).forEach(card=>card.showStage())
+}
+start().catch(()=>stamp.textContent='Could not load jobs. Reload to sign in again.')
+</script>

@@ -2,7 +2,11 @@
 
 A personal job-search dashboard you can run on your computer. Start with an empty workspace, bring your own résumé and job postings, and track each application from saved to offer or closed.
 
-## Get started
+**[Set up daily Treg searches and a private Cloudflare dashboard →](SETUP.md)**
+
+Start here for the complete Mac setup, including a 9 AM refresh, two personal access codes, shared application tracking and optional printable résumé drafts. The local-only instructions below also work without paid services.
+
+## Get started locally
 
 Click **Use this template** on GitHub to create your own copy. Choose private visibility if you plan to personalize the code. Alternatively, clone this starter directly.
 
@@ -31,7 +35,7 @@ Open [your local desk](http://127.0.0.1:5187). Stop it with Ctrl+C. Run the last
 
 ## Privacy and customization
 
-The app stores plain text in `private/desk.json`, excluded from Git. Protect and back up this folder. Uploaded originals are not saved by the app. Keep exports and credentials out of commits. Only import trusted files. Run locally for one user. There is no login or hosted service. Board searches contact Greenhouse with the board name. Résumés and notes stay local.
+The app stores plain text in `private/desk.json`, excluded from Git. Protect and back up this folder. Uploaded originals are not saved by the app. Keep exports and credentials out of commits. Only import trusted files. Run locally for one user. The local server has no login. Do not expose it to the internet. Board searches contact Greenhouse with the board name. The optional daily publisher sends job listings to Cloudflare. Local notes stay private. Résumé sharing is opt-in.
 
 To personalize this with a coding assistant, open your copy and try the following prompt.
 

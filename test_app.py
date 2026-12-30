@@ -29,15 +29,15 @@ class Desk(unittest.TestCase):
             targets="Designer",
             location="Remote",
         )
-        role = dict(
-            company="Example",
-            title="Designer",
-            location="Remote",
-            url="",
-            description="Design",
-            notes="<script>",
-            stage="Applied",
-        )
+        role = {
+            "company": "Example",
+            "title": "Designer",
+            "location": "Remote",
+            "url": "",
+            "description": "Design",
+            "notes": "<script>",
+            "stage": "Applied",
+        }
         page = self.post("/job", **role)
         self.assertIn(b"&lt;script&gt;", page.data)
         key = next(iter(app.load()["jobs"]))
