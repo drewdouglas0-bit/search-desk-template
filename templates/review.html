@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Review imported text</h1>
+<p>Check reading order and add any missing sections, especially tables. Saving replaces the current résumé.</p>
+<form action="/profile" method="post">
+<input type="hidden" name="token" value="{{ token }}">
+<input type="hidden" name="targets" value="{{ targets }}">
+<input type="hidden" name="location" value="{{ location }}">
+<label>Résumé<textarea name="resume" rows="22" required>{{ draft }}</textarea></label>
+<button>Save profile</button> <a href="/">Cancel</a>
+</form>
+{% endblock %}

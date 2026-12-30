@@ -1,0 +1,8 @@
+private/
+.venv/
+__pycache__/
+.env*
+*.sqlite*
+*.pdf
+*.docx
+.DS_Store

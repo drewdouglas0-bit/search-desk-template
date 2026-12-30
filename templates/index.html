@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% macro jobform(j) %}
+<form action="/job" method="post">
+<input type="hidden" name="token" value="{{ token }}">
+<input type="hidden" name="key" value="{{ j.key }}">
+<div class="pair">
+<label>Company<input required name="company" value="{{ j.company }}"></label>
+<label>Role<input required name="title" value="{{ j.title }}"></label>
+<label>Location<input name="location" value="{{ j.location }}"></label>
+<label>Stage<select name="stage">{% for s in stages %}<option {{ 'selected' if s==j.stage }}>{{ s }}</option>{% endfor %}</select></label>
+</div>
+<label>Posting URL<input type="url" name="url" value="{{ j.url }}"></label>
+<label>Job description<textarea name="description" rows="6">{{ j.description }}</textarea></label>
+<label>Notes and follow-up<textarea name="notes">{{ j.notes }}</textarea></label>
+<button>Save job</button>
+</form>
+{% endmacro %}
+{% block body %}
+<h1>Job search</h1>
+<details {{ 'open' if not data.resume }}><summary>Résumé &amp; search preferences</summary>
+<form method="post" action="/profile" enctype="multipart/form-data">
+<input type="hidden" name="token" value="{{ token }}">
+<div class="pair">
+<label>Title keywords<input name="targets" placeholder="Designer, Product Lead" value="{{ data.targets }}"></label>
+<label>Locations<input name="location" placeholder="Remote, Seattle" value="{{ data.location }}"></label>
+</div>
+<p>Separate alternatives with commas. Leave locations blank for any location.</p>
+<label>Paste your résumé<textarea name="resume" rows="10">{{ data.resume }}</textarea></label>
+<label>Or import a file for review<input type="file" name="file" accept=".pdf,.txt,.docx"></label>
+<button>Save profile or review file</button>
+</form></details>
+<details><summary>Find jobs on Greenhouse</summary>
+<form action="/discover" method="post">
+<input type="hidden" name="token" value="{{ token }}">
+<p>Save title keywords above first. Enter the company slug from job-boards.greenhouse.io/company. Fetch up to 50 new matching listings. Only the board name goes to Greenhouse.</p>
+<label>Board name<input name="board" required></label><button {{ 'disabled' if not data.targets }}>Find and save jobs</button>
+</form></details>
+<details><summary>Add a job manually</summary>{{ jobform({}) }}</details>
+<h2>Applications · {{ jobs|length }}</h2>
+{% if 'added' in request.args %}<p>Added {{ request.args.get('added')|int }} listings. Paste descriptions under Edit for better matching.</p>{% endif %}
+<div class="stats">{% for s in stages %}<span>{{ s }} <b>{{ jobs|selectattr('stage','equalto',s)|list|length }}</b></span>{% endfor %}</div>
+{% for j in jobs %}
+<article>
+<strong>{{ j.stage }}</strong>
+<h3>{{ j.title }}</h3>{{ j.company }} {% if j.location %} · {{ j.location }}{% endif %}
+<p>{{ 'Target title · ' if j.target }}{{ 'Location match · ' if j.nearby }}{{ j.common|length }} shared terms{% if j.common %} · {{ j.common[:10]|join(', ') }}{% endif %}</p>
+{% if j.notes %}<p class="notes">{{ j.notes }}</p>{% endif %}
+{% if j.url %}<a href="{{ j.url }}" target="_blank" rel="noopener noreferrer">View posting ↗</a>{% endif %}
+{% if data.resume %}<a href="/resume/{{ j.key }}">Prepare résumé</a>{% endif %}
+<details><summary>Edit job, stage or notes</summary>{{ jobform(j) }}</details>
+</article>
+{% else %}<p>Add a job or search a board to start tracking applications.</p>{% endfor %}
+{% endblock %}

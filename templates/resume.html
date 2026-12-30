@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block body %}
+<section>
+<h1>{{ job.title }} · {{ job.company }}</h1>
+<p>Review and edit below. Use Print → Save as PDF with browser headers and footers off. Edits here disappear when you leave this page.</p>
+</section>
+<div class="paper" contenteditable="plaintext-only" aria-label="Résumé draft">{{ draft }}</div>
+{% endblock %}
